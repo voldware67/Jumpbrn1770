@@ -1,0 +1,833 @@
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+
+local Window = WindUI:CreateWindow({
+    Title = "Zebra Hub",
+    Icon = "diamond", -- lucide icon
+    Author = "By Cvoda blox",
+    Folder = "zebraLosSantos",
+    
+    -- ↓ This all is Optional. You can remove it.
+    Size = UDim2.fromOffset(580, 460),
+    MinSize = Vector2.new(560, 350),
+    MaxSize = Vector2.new(850, 560),
+    Transparent = true,
+    Theme = "Dark",
+    Resizable = true,
+    SideBarWidth = 200,
+    BackgroundImageTransparency = 0.42,
+    HideSearchBar = true,
+    ScrollBarEnabled = true,
+    
+    -- ↓ Optional. You can remove it.
+    --[[ You can set 'rbxassetid://' or video to Background.
+        'rbxassetid://':
+            Background = "rbxassetid://", -- rbxassetid
+        Video:
+            Background = "video:YOUR-RAW-LINK-TO-VIDEO.webm", -- video 
+    --]]
+    
+})
+
+Window:EditOpenButton({
+    Title = "Open",
+    Icon = "monitor",
+    CornerRadius = UDim.new(0,16),
+    StrokeThickness = 2,
+    Color = ColorSequence.new( -- gradient
+        Color3.fromHex("FF0F7B"), 
+        Color3.fromHex("F89B29")
+    ),
+    OnlyMobile = false,
+    Enabled = true,
+    Draggable = true,
+})
+
+Window:Tag({
+    Title = "jump for brainrot",
+    Icon = "github",
+    Color = Color3.fromHex("#30ff6a"),
+    Radius = 0, -- from 0 to 13
+})
+
+Window:Tag({
+    Title = "beta",
+    Icon = "hammer",
+    Color = Color3.fromHex("#FFA500"),
+    Radius = 0, -- from 0 to 13
+})
+
+local Tab = Window:Tab({
+    Title = "Credits",
+    Icon = "book", -- optional
+    Locked = false,
+})
+
+local Section = Tab:Section({ 
+    Title = "Made By Cvoda_blox",
+})
+
+local Button = Tab:Button({
+    Title = "Discord",
+    Color = Color3.fromHex("#0000FF"), -- paint the button
+    Justify = "Center", -- align items in the center (Center or Between or Left or Right)
+    IconAlign = "Left", -- Left or Right of the text
+    Icon = "thumbs-up", -- removing icon
+    Callback = function()
+        -- ...
+        
+        local link = "https://discord.gg/bZyMGmjqUe"
+
+if setclipboard then
+    setclipboard(link)
+end
+
+game.StarterGui:SetCore("SendNotification", {
+    Title = "Clipboard",
+    Text = "copy",
+    Duration = 3
+})
+        
+    end
+})
+
+local Button = Tab:Button({
+    Title = "YouTube",
+    Color = Color3.fromHex("#FF0000"), -- paint the button
+    Justify = "Center", -- align items in the center (Center or Between or Left or Right)
+    IconAlign = "Left", -- Left or Right of the text
+    Icon = "youtube", -- removing icon
+    Callback = function()
+        -- ...
+        
+        local link = "https://youtube.com/@cvoda_blox?si=9XkfTpBgl6u60Ijw"
+
+if setclipboard then
+    setclipboard(link)
+end
+
+game.StarterGui:SetCore("SendNotification", {
+    Title = "Clipboard",
+    Text = "copy",
+    Duration = 3
+})
+        
+    end
+})
+
+local Section = Tab:Section({ 
+    Title = "Update upload on scriptblox or Rscript now",
+})
+
+local Tab = Window:Tab({
+    Title = "main",
+    Icon = "badge-check", -- optional
+    Locked = false,
+})
+
+local Button = Tab:Button({
+    Title = "op delete Trap ",
+    Color = Color3.fromHex("#a2ff30"), -- paint the button
+    Justify = "Center", -- align items in the center (Center or Between or Left or Right)
+    IconAlign = "Left", -- Left or Right of the text
+    Icon = "", -- removing icon
+    Callback = function()
+        -- ...
+        
+local trapsFolder = workspace:FindFirstChild("Traps")
+
+if trapsFolder then
+    trapsFolder:Destroy()
+    print("clear")
+else
+    print("not found")
+end
+        
+    end
+})
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Variables
+local selectedPlayer = "All Players"
+local teleportEnabled = false
+local flingEnabled = false
+local currentConnection
+local flingConnection
+local currentTargetIndex = 1
+local lastTeleportTime = 0
+
+-- Function untuk mendapatkan list player
+local function getPlayerList()
+    local playerList = {"All Players"}
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            table.insert(playerList, player.Name)
+        end
+    end
+    return playerList
+end
+
+-- Function untuk equipped bat
+local function equipBat()
+    local bat = LocalPlayer.Backpack:FindFirstChild("Bat")
+    if bat then
+        LocalPlayer.Character.Humanoid:EquipTool(bat)
+    end
+end
+
+-- Function untuk auto click bat
+local function autoClick()
+    local bat = LocalPlayer.Character:FindFirstChild("Bat")
+    if bat and bat:FindFirstChild("Handle") then
+        bat:Activate()
+    end
+end
+
+-- Function untuk teleport ke player (jarak lebih dekat di depan)
+local function teleportToPlayer(targetPlayer)
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        if targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            -- Teleport di depan player dengan jarak 2 stud
+            local targetCFrame = targetPlayer.Character.HumanoidRootPart.CFrame
+            LocalPlayer.Character.HumanoidRootPart.CFrame = targetCFrame * CFrame.new(0, 0, 2)
+        end
+    end
+end
+
+-- Function untuk touch fling
+local function setupTouchFling()
+    if flingEnabled and LocalPlayer.Character then
+        local hrp = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            flingConnection = hrp.Touched:Connect(function(hit)
+                if hit.Parent:FindFirstChild("Humanoid") and hit.Parent ~= LocalPlayer.Character then
+                    local targetHRP = hit.Parent:FindFirstChild("HumanoidRootPart")
+                    if targetHRP then
+                        local bodyVelocity = Instance.new("BodyVelocity")
+                        bodyVelocity.MaxForce = Vector3.new(100000, 100000, 100000)
+                        bodyVelocity.Velocity = (targetHRP.CFrame.LookVector * 100) + Vector3.new(0, 50, 0)
+                        bodyVelocity.Parent = targetHRP
+                        game:GetService("Debris"):AddItem(bodyVelocity, 0.1)
+                    end
+                end
+            end)
+        end
+    end
+end
+
+-- Function untuk stop semua
+local function stopAll()
+    if currentConnection then
+        currentConnection:Disconnect()
+        currentConnection = nil
+    end
+    if flingConnection then
+        flingConnection:Disconnect()
+        flingConnection = nil
+    end
+    currentTargetIndex = 1
+    lastTeleportTime = 0
+end
+
+-- Function untuk mendapatkan list player yang valid
+local function getValidPlayers()
+    local validPlayers = {}
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            table.insert(validPlayers, player)
+        end
+    end
+    return validPlayers
+end
+
+-- Main loop function
+local function startTeleportLoop()
+    stopAll()
+    
+    if not teleportEnabled then return end
+    
+    equipBat()
+    
+    if selectedPlayer == "All Players" then
+        -- Teleport ke semua player dengan delay 1 detik per player
+        currentConnection = RunService.Heartbeat:Connect(function()
+            local currentTime = tick()
+            local validPlayers = getValidPlayers()
+            
+            if #validPlayers > 0 then
+                -- Reset index jika melebihi jumlah player
+                if currentTargetIndex > #validPlayers then
+                    currentTargetIndex = 1
+                end
+                
+                -- Teleport setiap 1 detik
+                if currentTime - lastTeleportTime >= 1 then
+                    local targetPlayer = validPlayers[currentTargetIndex]
+                    
+                    if targetPlayer then
+                        teleportToPlayer(targetPlayer)
+                        autoClick()
+                        print("Teleporting to: " .. targetPlayer.Name)
+                        
+                        -- Pindah ke player berikutnya
+                        currentTargetIndex = currentTargetIndex + 1
+                        lastTeleportTime = currentTime
+                    end
+                else
+                    -- Tetap click sambil nunggu delay
+                    autoClick()
+                end
+            end
+        end)
+    else
+        -- Teleport ke player spesifik
+        currentConnection = RunService.Heartbeat:Connect(function()
+            local targetPlayer = Players:FindFirstChild(selectedPlayer)
+            if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                teleportToPlayer(targetPlayer)
+                autoClick()
+            end
+        end)
+    end
+    
+    if flingEnabled then
+        setupTouchFling()
+    end
+end
+
+-- Dropdown untuk pilih player
+local Dropdown = Tab:Dropdown({
+    Title = "Select Target",
+    Desc = "Choose player to teleport",
+    Values = getPlayerList(),
+    Value = "All Players",
+    Callback = function(option)
+        selectedPlayer = option
+        currentTargetIndex = 1
+        lastTeleportTime = 0
+        print("Target selected: " .. option)
+        if teleportEnabled then
+            startTeleportLoop()
+        end
+    end
+})
+
+-- Update dropdown saat player join/leave
+Players.PlayerAdded:Connect(function()
+    task.wait(0.5)
+    Dropdown:SetValues(getPlayerList())
+end)
+
+Players.PlayerRemoving:Connect(function()
+    task.wait(0.5)
+    Dropdown:SetValues(getPlayerList())
+end)
+
+-- Toggle untuk teleport dan fling
+local Toggle = Tab:Toggle({
+    Title = "Auto Teleport & Hit",
+    Desc = "Teleport to player and auto hit with bat",
+    Icon = "swords",
+    Type = "Checkbox",
+    Value = false,
+    Callback = function(state)
+        teleportEnabled = state
+        print("Teleport Activated: " .. tostring(state))
+        
+        if state then
+            startTeleportLoop()
+        else
+            stopAll()
+        end
+    end
+})
+
+-- Toggle untuk fling
+local FlingToggle = Tab:Toggle({
+    Title = "Touch Fling",
+    Desc = "Fling players on touch",
+    Icon = "wind",
+    Type = "Checkbox",
+    Value = false,
+    Callback = function(state)
+        flingEnabled = state
+        print("Fling Activated: " .. tostring(state))
+        
+        if state and teleportEnabled then
+            setupTouchFling()
+        else
+            if flingConnection then
+                flingConnection:Disconnect()
+                flingConnection = nil
+            end
+        end
+    end
+})
+
+-- Cleanup saat character respawn
+LocalPlayer.CharacterAdded:Connect(function()
+    if teleportEnabled then
+        task.wait(1)
+        currentTargetIndex = 1
+        lastTeleportTime = 0
+        startTeleportLoop()
+    end
+end)
+
+local Tab = Window:Tab({
+    Title = "Farm",
+    Icon = "mouse-pointer-2", -- optional
+    Locked = false,
+})
+
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+
+local Enabled = false
+local SelectedRoute = "Route 1"
+local JumpPowerValue = 30
+
+local Routes = {
+    ["Route 1"] = {
+        -- STEP 1
+        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
+        -- STEP 2
+        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
+    },
+
+    ["Route 2"] = {
+        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
+        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
+    },
+
+    ["Route 3"] = {
+        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
+        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
+    },
+
+    ["Route 4"] = {
+        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
+        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
+    },
+
+    ["Route 5"] = {
+        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
+        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
+    }
+}
+
+local function getChar()
+    local char = LP.Character or LP.CharacterAdded:Wait()
+    local hum = char:WaitForChild("Humanoid")
+    local hrp = char:WaitForChild("HumanoidRootPart")
+    return char, hum, hrp
+end
+
+local function noclip(state)
+    local char = LP.Character
+    if not char then return end
+
+    for _,v in pairs(char:GetDescendants()) do
+        if v:IsA("BasePart") then
+            v.CanCollide = not state
+        end
+    end
+end
+
+task.spawn(function()
+    while true do
+        task.wait(0.2)
+
+        if Enabled then
+            local route = Routes[SelectedRoute]
+            if route then
+                for _,step in ipairs(route) do
+                    if not Enabled then break end
+
+                    local char, hum, hrp = getChar()
+
+                    hrp.CFrame = CFrame.new(step.tp)
+
+                    hum.UseJumpPower = true
+                    hum.JumpPower = JumpPowerValue
+                    hum:ChangeState(Enum.HumanoidStateType.Jumping)
+
+                    noclip(true)
+
+                    task.wait(0.5)
+
+                    hum:MoveTo(step.walk)
+                    hum.MoveToFinished:Wait()
+
+                    task.wait(0.5)
+                end
+            end
+        end
+    end
+end)
+
+Tab:Dropdown({
+    Title = "Select Double Route",
+    Desc = "Pilih jalur 1 & 2",
+    Values = {"Route 1","Route 2","Route 3","Route 4","Route 5"},
+    Value = "Route 1",
+    Callback = function(option)
+        SelectedRoute = option
+    end
+})
+
+Tab:Toggle({
+    Title = "Enable Double Route",
+    Desc = "TP + Jump + Noclip + Walk (2x)",
+    Icon = "map",
+    Value = false,
+    Callback = function(state)
+        Enabled = state
+        if not state then
+            noclip(false)
+        end
+    end
+})
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+
+-- Variables
+local selectedPlot = "Plot1"
+local partTeleportEnabled = false
+local partConnection
+local moveUpConnection
+local originalPositions = {}
+local isMovingUp = false
+local lastMoveTime = 0
+
+-- Function untuk mendapatkan semua parts dari CollectButtons (Main + SecondFloor)
+local function getCollectButtonParts(plotName)
+    local plotPath = Workspace.Plots:FindFirstChild(plotName)
+    if not plotPath then
+        warn("Plot not found: " .. plotName)
+        return {}
+    end
+    
+    local parts = {}
+    
+    -- Ambil dari CollectButtons utama
+    local collectButtons = plotPath:FindFirstChild("CollectButtons")
+    if collectButtons then
+        for _, child in pairs(collectButtons:GetChildren()) do
+            if child:IsA("BasePart") then
+                table.insert(parts, child)
+            end
+        end
+        print("Found " .. #parts .. " parts in " .. plotName .. "/CollectButtons")
+    end
+    
+    -- Ambil dari SecondFloor/CollectButtons
+    local secondFloor = plotPath:FindFirstChild("SecondFloor")
+    if secondFloor then
+        local secondFloorCollect = secondFloor:FindFirstChild("CollectButtons")
+        if secondFloorCollect then
+            local secondFloorCount = 0
+            for _, child in pairs(secondFloorCollect:GetChildren()) do
+                if child:IsA("BasePart") then
+                    table.insert(parts, child)
+                    secondFloorCount = secondFloorCount + 1
+                end
+            end
+            print("Found " .. secondFloorCount .. " parts in " .. plotName .. "/SecondFloor/CollectButtons")
+        end
+    end
+    
+    print("Total parts found: " .. #parts)
+    return parts
+end
+
+-- Function untuk simpan posisi original
+local function saveOriginalPositions(parts)
+    originalPositions = {}
+    for _, part in pairs(parts) do
+        originalPositions[part] = part.CFrame
+    end
+    print("Saved " .. #parts .. " original positions")
+end
+
+-- Function untuk kembalikan part ke posisi original
+local function restoreOriginalPositions()
+    local restoredCount = 0
+    for part, originalCFrame in pairs(originalPositions) do
+        if part and part.Parent then
+            part.CFrame = originalCFrame
+            restoredCount = restoredCount + 1
+        end
+    end
+    print("Restored " .. restoredCount .. " parts to original position")
+end
+
+-- Function untuk teleport parts ke posisi kaki pemain
+local function teleportPartsToPlayer(parts, offsetY)
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = LocalPlayer.Character.HumanoidRootPart
+        local basePosition = hrp.Position + Vector3.new(0, offsetY, 0)
+        
+        -- Arrange parts dalam circle di sekitar kaki pemain
+        local angleStep = (2 * math.pi) / #parts
+        local radius = 2 -- Jarak dari center
+        
+        for i, part in pairs(parts) do
+            if part and part.Parent then
+                local angle = angleStep * (i - 1)
+                local xOffset = math.cos(angle) * radius
+                local zOffset = math.sin(angle) * radius
+                
+                part.CFrame = CFrame.new(
+                    basePosition.X + xOffset,
+                    basePosition.Y,
+                    basePosition.Z + zOffset
+                )
+            end
+        end
+    end
+end
+
+-- Function untuk stop semua movement
+local function stopPartMovement()
+    if partConnection then
+        partConnection:Disconnect()
+        partConnection = nil
+    end
+    if moveUpConnection then
+        moveUpConnection:Disconnect()
+        moveUpConnection = nil
+    end
+    isMovingUp = false
+    lastMoveTime = 0
+end
+
+-- Main function untuk start part teleport
+local function startPartTeleport()
+    stopPartMovement()
+    
+    if not partTeleportEnabled then 
+        restoreOriginalPositions()
+        return 
+    end
+    
+    local parts = getCollectButtonParts(selectedPlot)
+    
+    if #parts == 0 then
+        warn("No parts found in " .. selectedPlot)
+        return
+    end
+    
+    -- Simpan posisi original jika belum
+    if next(originalPositions) == nil then
+        saveOriginalPositions(parts)
+    end
+    
+    print("Starting part teleport for " .. selectedPlot .. " with " .. #parts .. " parts")
+    
+    -- Main loop untuk teleport dan movement
+    partConnection = RunService.Heartbeat:Connect(function()
+        local currentTime = tick()
+        
+        -- Toggle naik/turun setiap 3 detik
+        if currentTime - lastMoveTime >= 3 then
+            isMovingUp = not isMovingUp
+            lastMoveTime = currentTime
+            
+            if isMovingUp then
+                print("Parts moving UP")
+            else
+                print("Parts moving DOWN to player feet")
+            end
+        end
+        
+        -- Tentukan offset Y
+        local offsetY
+        if isMovingUp then
+            offsetY = 10 -- 10 studs di atas kaki pemain
+        else
+            offsetY = -2.5 -- Di posisi kaki pemain
+        end
+        
+        -- Teleport parts
+        teleportPartsToPlayer(parts, offsetY)
+    end)
+end
+
+-- Dropdown untuk pilih plot
+local Dropdown = Tab:Dropdown({
+    Title = "Select Plot",
+    Desc = "Choose plot number for CollectButtons",
+    Values = { "Plot1", "Plot2", "Plot3", "Plot4", "Plot5" },
+    Value = "Plot1",
+    Callback = function(option)
+        selectedPlot = option
+        print("Plot selected: " .. option)
+        
+        -- Reset dan restart jika sedang aktif
+        if partTeleportEnabled then
+            stopPartMovement()
+            originalPositions = {} -- Clear saved positions
+            startPartTeleport()
+        end
+    end
+})
+
+-- Toggle untuk activate/deactivate
+local Toggle = Tab:Toggle({
+    Title = "Auto Collect Parts",
+    Desc = "Teleport CollectButtons to your position (Main + SecondFloor)",
+    Icon = "box",
+    Type = "Checkbox",
+    Value = false,
+    Callback = function(state)
+        partTeleportEnabled = state
+        print("Part Teleport Activated: " .. tostring(state))
+        
+        if state then
+            startPartTeleport()
+        else
+            stopPartMovement()
+            restoreOriginalPositions()
+            print("Parts restored to original position")
+        end
+    end
+})
+
+-- Cleanup saat character respawn
+LocalPlayer.CharacterAdded:Connect(function()
+    if partTeleportEnabled then
+        task.wait(1)
+        isMovingUp = false
+        lastMoveTime = 0
+        startPartTeleport()
+    end
+end)
+
+-- Cleanup saat player leave
+game:GetService("Players").PlayerRemoving:Connect(function(player)
+    if player == LocalPlayer then
+        restoreOriginalPositions()
+    end
+end)
+
+local Tab = Window:Tab({
+    Title = "local player",
+    Icon = "box", -- optional
+    Locked = false,
+})
+
+local Slider = Tab:Slider({
+    Title = "Jump Power",
+    Desc = "Change Height jump",
+    Step = 1,
+    Value = {
+        Min = 20,
+        Max = 670,
+        Default = 70,
+    },
+    Callback = function(value)
+        local player = game.Players.LocalPlayer
+        local character = player.Character or player.CharacterAdded:Wait()
+        local humanoid = character:WaitForChild("Humanoid")
+
+        humanoid.UseJumpPower = true
+        humanoid.JumpPower = value
+    end
+})
+
+local Slider = Tab:Slider({
+    Title = "Speed",
+    Desc = "Change speed",
+    Step = 1,
+    Value = {
+        Min = 20,
+        Max = 670,
+        Default = 70,
+    },
+    Callback = function(value)
+        local player = game.Players.LocalPlayer
+        local character = player.Character or player.CharacterAdded:Wait()
+        local humanoid = character:WaitForChild("Humanoid")
+
+        humanoid.WalkSpeed = value
+    end
+})
+
+local Button = Tab:Button({
+    Title = "Infinite Yield",
+    Desc = "use command fly",
+    Locked = false,
+    Callback = function()
+        -- ...
+        
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()
+        
+    end
+})
+
+
+local Button = Tab:Button({
+    Title = "teleport Celestian",
+    Desc = "teleport place",
+    Locked = false,
+    Callback = function()
+        -- ...
+        
+        local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+
+character:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(33, 728, 377)
+        
+    end
+})
+
+local Button = Tab:Button({
+    Title = "teleport secret",
+    Desc = "teleport place",
+    Locked = false,
+    Callback = function()
+        -- ...
+        
+        local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+
+character:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(32, 539, 300)
+        
+    end
+})
+
+local Button = Tab:Button({
+    Title = "teleport mythical",
+    Desc = "teleport place",
+    Locked = false,
+    Callback = function()
+        -- ...
+        
+        local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+
+character:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(37, 392, 217)
+        
+    end
+})
+
+local Button = Tab:Button({
+    Title = "teleport base",
+    Desc = "teleport place",
+    Locked = false,
+    Callback = function()
+        -- ...
+        
+        local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+
+character:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(57, 3, -136)
+        
+    end
+})
