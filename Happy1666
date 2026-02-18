@@ -50,7 +50,7 @@ Window:Tag({
 })
 
 Window:Tag({
-    Title = "beta",
+    Title = "beta v2",
     Icon = "hammer",
     Color = Color3.fromHex("#FFA500"),
     Radius = 0, -- from 0 to 13
@@ -115,7 +115,7 @@ game.StarterGui:SetCore("SendNotification", {
 })
 
 local Section = Tab:Section({ 
-    Title = "Update upload on scriptblox or Rscript now",
+    Title = "update info on discord :]",
 })
 
 local Tab = Window:Tab({
@@ -376,6 +376,158 @@ LocalPlayer.CharacterAdded:Connect(function()
     end
 end)
 
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+player.CharacterAdded:Connect(function(char)
+    character = char
+    humanoidRootPart = char:WaitForChild("HumanoidRootPart")
+end)
+
+local teleportActive = false
+
+local Toggle = Tab:Toggle({
+    Title = "Auto Teleport Brainrots",
+    Desc = "Teleport all brainrot ",
+    Icon = "bird",
+    Type = "Checkbox",
+    Value = false,
+    Callback = function(state)
+        teleportActive = state
+        print("Auto Teleport: " .. tostring(state))
+    end
+})
+
+local RESET_POSITION = Vector3.new(31, 3, -140)
+
+local function getModels()
+    local folder = workspace:FindFirstChild("Brainrots")
+    if not folder then return {} end
+    local models = {}
+    for _, obj in ipairs(folder:GetChildren()) do
+        if obj:IsA("Model") or obj:IsA("BasePart") then
+            table.insert(models, obj)
+        end
+    end
+    return models
+end
+
+local function getTeleportPosition(model)
+    if model:IsA("Model") then
+        if model.PrimaryPart then
+            return model.PrimaryPart.Position + Vector3.new(0, 3, 0)
+        end
+        for _, part in ipairs(model:GetDescendants()) do
+            if part:IsA("BasePart") then
+                return part.Position + Vector3.new(0, 3, 0)
+            end
+        end
+    elseif model:IsA("BasePart") then
+        return model.Position + Vector3.new(0, 3, 0)
+    end
+    return nil
+end
+
+local function teleportTo(position)
+    if not humanoidRootPart then return end
+    pcall(function()
+        humanoidRootPart.CFrame = CFrame.new(position)
+    end)
+end
+
+local function autoClickNearbyPrompts()
+    if not humanoidRootPart then return end
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("ProximityPrompt") then
+            local part = obj.Parent
+            if part and part:IsA("BasePart") then
+                local dist = (humanoidRootPart.Position - part.Position).Magnitude
+                if dist <= (obj.MaxActivationDistance or 10) then
+                    pcall(function() fireproximityprompt(obj) end)
+                    pcall(function() ProximityPromptService:PromptTriggered(obj, player) end)
+                end
+            end
+        end
+    end
+end
+
+local teleportThread = nil
+
+local function startTeleportLoop()
+    teleportThread = task.spawn(function()
+        while teleportActive do
+            local models = getModels()
+            if #models == 0 then
+                task.wait(2)
+            else
+                for _, model in ipairs(models) do
+                    if not teleportActive then break end
+
+                    local pos = getTeleportPosition(model)
+                    if pos then
+                        teleportTo(pos)
+                        task.wait(0.3)
+                        autoClickNearbyPrompts()
+                        task.wait(2)
+
+                        if not teleportActive then break end
+
+                        teleportTo(RESET_POSITION)
+                        task.wait(0.3)
+                        autoClickNearbyPrompts()
+                        task.wait(1)
+                    end
+                end
+            end
+        end
+        print("Auto Teleport stopped.")
+    end)
+end
+
+local previousState = false
+RunService.Heartbeat:Connect(function()
+    if teleportActive and not previousState then
+        previousState = true
+        startTeleportLoop()
+    elseif not teleportActive and previousState then
+        previousState = false
+        if teleportThread then
+            task.cancel(teleportThread)
+            teleportThread = nil
+        end
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    if teleportActive then
+        autoClickNearbyPrompts()
+    end
+end)
+
+local Button = Tab:Button({
+    Title = "Instant Proximity Prompt",
+    Desc = "idk",
+    Locked = false,
+    Callback = function()
+        -- ...
+        
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local instantInteractEnabled = true
+
+ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt, player)
+    if instantInteractEnabled then
+        fireproximityprompt(prompt)
+    end
+end)
+        
+    end
+})
+
 local Tab = Window:Tab({
     Title = "Farm",
     Icon = "mouse-pointer-2", -- optional
@@ -470,7 +622,7 @@ end)
 
 Tab:Dropdown({
     Title = "Select Double Route",
-    Desc = "Pilih jalur 1 & 2",
+    Desc = "select",
     Values = {"Route 1","Route 2","Route 3","Route 4","Route 5"},
     Value = "Route 1",
     Callback = function(option)
@@ -480,7 +632,7 @@ Tab:Dropdown({
 
 Tab:Toggle({
     Title = "Enable Double Route",
-    Desc = "TP + Jump + Noclip + Walk (2x)",
+    Desc = "yeah",
     Icon = "map",
     Value = false,
     Callback = function(state)
@@ -681,7 +833,7 @@ local Dropdown = Tab:Dropdown({
 -- Toggle untuk activate/deactivate
 local Toggle = Tab:Toggle({
     Title = "Auto Collect Parts",
-    Desc = "Teleport CollectButtons to your position (Main + SecondFloor)",
+    Desc = "Teleport Collect Buttons to your position",
     Icon = "box",
     Type = "Checkbox",
     Value = false,
@@ -715,6 +867,152 @@ game:GetService("Players").PlayerRemoving:Connect(function(player)
         restoreOriginalPositions()
     end
 end)
+
+local Players        = game:GetService("Players")
+local RunService     = game:GetService("RunService")
+local LocalPlayer    = Players.LocalPlayer
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+local FOLDER_PATH    = workspace:WaitForChild("Brainrots")
+local TELEPORT_DIST  = 5
+local LOOP_DELAY     = 3
+local PROMPT_HOLD    = 0.1
+
+local originalPositions = {}
+local loopThread         = nil
+local isActive           = false
+
+local function getAllParts()
+    local parts = {}
+    for _, obj in ipairs(FOLDER_PATH:GetDescendants()) do
+        if obj:IsA("BasePart") then
+            table.insert(parts, obj)
+        end
+    end
+    return parts
+end
+
+local function saveOriginalPositions()
+    originalPositions = {}
+    for _, part in ipairs(getAllParts()) do
+        originalPositions[part] = part.CFrame
+    end
+end
+
+local function restoreOriginalPositions()
+    for part, cf in pairs(originalPositions) do
+        if part and part.Parent then
+            part.Anchored = true
+            part.CFrame   = cf
+        end
+    end
+end
+
+local function getTargetCFrame(index)
+    local character = LocalPlayer.Character
+    if not character then return nil end
+
+    local hrp = character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+
+    local forward = hrp.CFrame.LookVector
+    local right   = hrp.CFrame.RightVector
+    local offsetX = (index % 5) * 3
+    local offsetZ = math.floor(index / 5) * 3
+    local basePos = hrp.Position + forward * TELEPORT_DIST
+
+    return CFrame.new(basePos + right * offsetX + forward * offsetZ)
+end
+
+local function clickAllPrompts()
+    for _, part in ipairs(getAllParts()) do
+        if part and part.Parent then
+            for _, obj in ipairs(part:GetDescendants()) do
+                if obj:IsA("ProximityPrompt") then
+                    fireproximityprompt(obj, PROMPT_HOLD)
+                end
+            end
+        end
+    end
+end
+
+local function teleportAllParts()
+    local parts = getAllParts()
+    for i, part in ipairs(parts) do
+        if part and part.Parent then
+            local cf = getTargetCFrame(i - 1)
+            if cf then
+                part.Anchored = false
+                part.CFrame   = cf
+                part.Anchored = true
+            end
+        end
+    end
+end
+
+local function startLoop()
+    loopThread = task.spawn(function()
+        while isActive do
+            teleportAllParts()
+            task.wait(0.2)
+            clickAllPrompts()
+            task.wait(LOOP_DELAY)
+        end
+    end)
+end
+
+local function stopLoop()
+    isActive = false
+    if loopThread then
+        task.cancel(loopThread)
+        loopThread = nil
+    end
+end
+
+function fireproximityprompt(prompt, holdDuration)
+    if syn and syn.fireproximityprompt then
+        syn.fireproximityprompt(prompt)
+
+    elseif firetouchinterest then
+        local success = pcall(function()
+            ProximityPromptService.PromptTriggered:Fire(prompt, LocalPlayer)
+        end)
+        if not success then
+            pcall(function()
+                ProximityPromptService:TriggerPrompt(prompt, LocalPlayer)
+            end)
+        end
+
+    else
+        pcall(function()
+            local args = {
+                [1] = prompt,
+                [2] = LocalPlayer
+            }
+            prompt.Triggered:Fire(LocalPlayer)
+        end)
+    end
+end
+
+local Toggle = Tab:Toggle({
+    Title = "Brainrots Teleport",
+    Desc = "collect all brainrot",
+    Icon = "bird",
+    Type = "Checkbox",
+    Value = false,
+    Callback = function(state)
+        if state then
+            isActive = true
+            saveOriginalPositions()
+            startLoop()
+            print("[BrainrotsTeleport] ON loop berjalan setiap " .. LOOP_DELAY .. " detik")
+        else
+            stopLoop()
+            restoreOriginalPositions()
+            print("[BrainrotsTeleport] OFF semua Part dikembalikan ke posisi asal")
+        end
+    end,
+})
 
 local Tab = Window:Tab({
     Title = "local player",
@@ -830,4 +1128,287 @@ local character = player.Character or player.CharacterAdded:Wait()
 character:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(57, 3, -136)
         
     end
+})
+
+local Tab = Window:Tab({
+    Title = "troll",
+    Icon = "chess-queen", -- optional
+    Locked = false,
+})
+
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local lp = Players.LocalPlayer
+
+local hiddenfling = false
+
+task.spawn(function()
+    local hrp, c, vel, movel = nil, nil, nil, 0.1
+    while true do
+        RunService.Heartbeat:Wait()
+        
+        if hiddenfling then
+            c = lp.Character
+            hrp = c and c:FindFirstChild("HumanoidRootPart")
+            
+            if hrp and c:FindFirstChild("Humanoid") then
+                vel = hrp.Velocity
+                
+                hrp.Velocity = vel * 10000 + Vector3.new(0, 10000, 0)
+                
+                RunService.RenderStepped:Wait()
+                
+                if hrp and hrp.Parent then
+                    hrp.Velocity = vel
+                end
+                
+                RunService.Stepped:Wait()
+                
+                if hrp and hrp.Parent then
+                    hrp.Velocity = vel + Vector3.new(0, movel, 0)
+                    movel = movel * -1
+                end
+                
+                for _, part in pairs(c:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end
+    end
+end)
+
+local Toggle = Tab:Toggle({
+    Title = "Touch Fling",
+    Desc = "fling player",
+    Icon = "wind", 
+    Type = "Checkbox",
+    Value = false,
+    Callback = function(state) 
+        hiddenfling = state 
+        
+        if state then
+            print("Fling active")
+        else
+            print("Fling Off")
+            if lp.Character then
+                for _, part in pairs(lp.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = true
+                    end
+                end
+            end
+        end
+    end
+})
+
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local lp = Players.LocalPlayer
+
+-- =============================================
+-- VARIABEL KONTROL
+-- =============================================
+local isActive = false
+local selectedTarget = "All"
+local teleportThread = nil
+
+-- Variabel fling
+local hiddenfling = false
+
+-- =============================================
+-- FUNGSI HELPER
+-- =============================================
+local function getPlayerList()
+    local list = {"All"}
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= lp then
+            table.insert(list, player.Name)
+        end
+    end
+    return list
+end
+
+local function teleportAbovePlayer(targetPlayer)
+    local myChar = lp.Character
+    local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    if not myHRP then return end
+
+    local targetChar = targetPlayer.Character
+    local targetHRP = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+    if not targetHRP then return end
+
+    -- Teleport di atas kepala
+    myHRP.CFrame = targetHRP.CFrame + Vector3.new(0, 6, 0)
+
+    task.wait(2)
+
+    if not isActive then return end
+
+    -- Refresh referensi
+    myChar = lp.Character
+    myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    targetChar = targetPlayer.Character
+    targetHRP = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+    if not myHRP or not targetHRP then return end
+
+    -- Teleport ke badan player
+    myHRP.CFrame = targetHRP.CFrame
+end
+
+-- =============================================
+-- LOOP TELEPORT
+-- =============================================
+local function startTeleportLoop()
+    teleportThread = task.spawn(function()
+        while isActive do
+            if selectedTarget == "All" then
+                for _, player in pairs(Players:GetPlayers()) do
+                    if not isActive then break end
+                    if player ~= lp then
+                        teleportAbovePlayer(player)
+                        task.wait(2)
+                    end
+                end
+            else
+                local targetPlayer = Players:FindFirstChild(selectedTarget)
+                if targetPlayer and targetPlayer ~= lp then
+                    teleportAbovePlayer(targetPlayer)
+                end
+                task.wait(2)
+            end
+        end
+    end)
+end
+
+local function stopTeleportLoop()
+    isActive = false
+end
+
+-- =============================================
+-- UPDATE DROPDOWN SAAT PLAYER JOIN/LEAVE
+-- =============================================
+local TeleportDropdown
+
+Players.PlayerAdded:Connect(function()
+    task.wait(0.5)
+    if TeleportDropdown then
+        TeleportDropdown:Refresh(getPlayerList(), true)
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    if selectedTarget == player.Name then
+        selectedTarget = "All"
+    end
+    task.wait(0.1)
+    if TeleportDropdown then
+        TeleportDropdown:Refresh(getPlayerList(), true)
+    end
+end)
+
+-- =============================================
+-- FLING LOGIC (BACKGROUND)
+-- =============================================
+task.spawn(function()
+    local hrp, c, vel, movel = nil, nil, nil, 0.1
+    while true do
+        RunService.Heartbeat:Wait()
+
+        if hiddenfling then
+            c = lp.Character
+            hrp = c and c:FindFirstChild("HumanoidRootPart")
+
+            if hrp and c:FindFirstChild("Humanoid") then
+                vel = hrp.Velocity
+
+                hrp.Velocity = vel * 10000 + Vector3.new(0, 10000, 0)
+
+                RunService.RenderStepped:Wait()
+
+                if hrp and hrp.Parent then
+                    hrp.Velocity = vel
+                end
+
+                RunService.Stepped:Wait()
+
+                if hrp and hrp.Parent then
+                    hrp.Velocity = vel + Vector3.new(0, movel, 0)
+                    movel = movel * -1
+                end
+
+                for _, part in pairs(c:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- =============================================
+-- SATU TOGGLE UNTUK TELEPORT + FLING
+-- =============================================
+local MainToggle = Tab:Toggle({
+    Title = "fling all",
+    Desc = "select",
+    Icon = "wind",
+    Type = "Checkbox",
+    Value = false,
+    Callback = function(state)
+        isActive = state
+        hiddenfling = state
+
+        if state then
+            print("Teleport Fling Aktif | Target: " .. selectedTarget)
+            startTeleportLoop()
+        else
+            print("Teleport Fling Nonaktif")
+            stopTeleportLoop()
+
+            -- Reset collision
+            if lp.Character then
+                for _, part in pairs(lp.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = true
+                    end
+                end
+            end
+        end
+    end
+})
+
+-- =============================================
+-- DROPDOWN PILIH TARGET
+-- =============================================
+TeleportDropdown = Tab:Dropdown({
+    Title = "fling all",
+    Desc = "select target",
+    Values = getPlayerList(),
+    Value = "All",
+    Callback = function(option)
+        selectedTarget = option
+        print("Target dipilih: " .. option)
+
+        -- Restart loop jika aktif agar target langsung berubah
+        if isActive then
+            stopTeleportLoop()
+            task.wait(0.1)
+            isActive = true
+            hiddenfling = true
+            startTeleportLoop()
+        end
+    end
+})
+
+local Tab = Window:Tab({
+    Title = "Event",
+    Icon = "bird", -- optional
+    Locked = false,
+})
+
+local Section = Tab:Section({ 
+    Title = "no idea :/ please give suggestion on my discord",
 })
