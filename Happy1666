@@ -1,10 +1,10 @@
 local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
 
 local Window = WindUI:CreateWindow({
-    Title = "Zebra Hub",
+    Title = "Xin Name",
     Icon = "diamond", -- lucide icon
     Author = "By Cvoda blox",
-    Folder = "zebraLosSantos",
+    Folder = "Finalking",
     
     -- ↓ This all is Optional. You can remove it.
     Size = UDim2.fromOffset(580, 460),
@@ -50,7 +50,7 @@ Window:Tag({
 })
 
 Window:Tag({
-    Title = "beta v2",
+    Title = "upd v3",
     Icon = "hammer",
     Color = Color3.fromHex("#FFA500"),
     Radius = 0, -- from 0 to 13
@@ -145,370 +145,6 @@ end
     end
 })
 
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local LocalPlayer = Players.LocalPlayer
-
--- Variables
-local selectedPlayer = "All Players"
-local teleportEnabled = false
-local flingEnabled = false
-local currentConnection
-local flingConnection
-local currentTargetIndex = 1
-local lastTeleportTime = 0
-
--- Function untuk mendapatkan list player
-local function getPlayerList()
-    local playerList = {"All Players"}
-    for _, player in pairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer then
-            table.insert(playerList, player.Name)
-        end
-    end
-    return playerList
-end
-
--- Function untuk equipped bat
-local function equipBat()
-    local bat = LocalPlayer.Backpack:FindFirstChild("Bat")
-    if bat then
-        LocalPlayer.Character.Humanoid:EquipTool(bat)
-    end
-end
-
--- Function untuk auto click bat
-local function autoClick()
-    local bat = LocalPlayer.Character:FindFirstChild("Bat")
-    if bat and bat:FindFirstChild("Handle") then
-        bat:Activate()
-    end
-end
-
--- Function untuk teleport ke player (jarak lebih dekat di depan)
-local function teleportToPlayer(targetPlayer)
-    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
-        if targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
-            -- Teleport di depan player dengan jarak 2 stud
-            local targetCFrame = targetPlayer.Character.HumanoidRootPart.CFrame
-            LocalPlayer.Character.HumanoidRootPart.CFrame = targetCFrame * CFrame.new(0, 0, 2)
-        end
-    end
-end
-
--- Function untuk touch fling
-local function setupTouchFling()
-    if flingEnabled and LocalPlayer.Character then
-        local hrp = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-        if hrp then
-            flingConnection = hrp.Touched:Connect(function(hit)
-                if hit.Parent:FindFirstChild("Humanoid") and hit.Parent ~= LocalPlayer.Character then
-                    local targetHRP = hit.Parent:FindFirstChild("HumanoidRootPart")
-                    if targetHRP then
-                        local bodyVelocity = Instance.new("BodyVelocity")
-                        bodyVelocity.MaxForce = Vector3.new(100000, 100000, 100000)
-                        bodyVelocity.Velocity = (targetHRP.CFrame.LookVector * 100) + Vector3.new(0, 50, 0)
-                        bodyVelocity.Parent = targetHRP
-                        game:GetService("Debris"):AddItem(bodyVelocity, 0.1)
-                    end
-                end
-            end)
-        end
-    end
-end
-
--- Function untuk stop semua
-local function stopAll()
-    if currentConnection then
-        currentConnection:Disconnect()
-        currentConnection = nil
-    end
-    if flingConnection then
-        flingConnection:Disconnect()
-        flingConnection = nil
-    end
-    currentTargetIndex = 1
-    lastTeleportTime = 0
-end
-
--- Function untuk mendapatkan list player yang valid
-local function getValidPlayers()
-    local validPlayers = {}
-    for _, player in pairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
-            table.insert(validPlayers, player)
-        end
-    end
-    return validPlayers
-end
-
--- Main loop function
-local function startTeleportLoop()
-    stopAll()
-    
-    if not teleportEnabled then return end
-    
-    equipBat()
-    
-    if selectedPlayer == "All Players" then
-        -- Teleport ke semua player dengan delay 1 detik per player
-        currentConnection = RunService.Heartbeat:Connect(function()
-            local currentTime = tick()
-            local validPlayers = getValidPlayers()
-            
-            if #validPlayers > 0 then
-                -- Reset index jika melebihi jumlah player
-                if currentTargetIndex > #validPlayers then
-                    currentTargetIndex = 1
-                end
-                
-                -- Teleport setiap 1 detik
-                if currentTime - lastTeleportTime >= 1 then
-                    local targetPlayer = validPlayers[currentTargetIndex]
-                    
-                    if targetPlayer then
-                        teleportToPlayer(targetPlayer)
-                        autoClick()
-                        print("Teleporting to: " .. targetPlayer.Name)
-                        
-                        -- Pindah ke player berikutnya
-                        currentTargetIndex = currentTargetIndex + 1
-                        lastTeleportTime = currentTime
-                    end
-                else
-                    -- Tetap click sambil nunggu delay
-                    autoClick()
-                end
-            end
-        end)
-    else
-        -- Teleport ke player spesifik
-        currentConnection = RunService.Heartbeat:Connect(function()
-            local targetPlayer = Players:FindFirstChild(selectedPlayer)
-            if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
-                teleportToPlayer(targetPlayer)
-                autoClick()
-            end
-        end)
-    end
-    
-    if flingEnabled then
-        setupTouchFling()
-    end
-end
-
--- Dropdown untuk pilih player
-local Dropdown = Tab:Dropdown({
-    Title = "Select Target",
-    Desc = "Choose player to teleport",
-    Values = getPlayerList(),
-    Value = "All Players",
-    Callback = function(option)
-        selectedPlayer = option
-        currentTargetIndex = 1
-        lastTeleportTime = 0
-        print("Target selected: " .. option)
-        if teleportEnabled then
-            startTeleportLoop()
-        end
-    end
-})
-
--- Update dropdown saat player join/leave
-Players.PlayerAdded:Connect(function()
-    task.wait(0.5)
-    Dropdown:SetValues(getPlayerList())
-end)
-
-Players.PlayerRemoving:Connect(function()
-    task.wait(0.5)
-    Dropdown:SetValues(getPlayerList())
-end)
-
--- Toggle untuk teleport dan fling
-local Toggle = Tab:Toggle({
-    Title = "Auto Teleport & Hit",
-    Desc = "Teleport to player and auto hit with bat",
-    Icon = "swords",
-    Type = "Checkbox",
-    Value = false,
-    Callback = function(state)
-        teleportEnabled = state
-        print("Teleport Activated: " .. tostring(state))
-        
-        if state then
-            startTeleportLoop()
-        else
-            stopAll()
-        end
-    end
-})
-
--- Toggle untuk fling
-local FlingToggle = Tab:Toggle({
-    Title = "Touch Fling",
-    Desc = "Fling players on touch",
-    Icon = "wind",
-    Type = "Checkbox",
-    Value = false,
-    Callback = function(state)
-        flingEnabled = state
-        print("Fling Activated: " .. tostring(state))
-        
-        if state and teleportEnabled then
-            setupTouchFling()
-        else
-            if flingConnection then
-                flingConnection:Disconnect()
-                flingConnection = nil
-            end
-        end
-    end
-})
-
--- Cleanup saat character respawn
-LocalPlayer.CharacterAdded:Connect(function()
-    if teleportEnabled then
-        task.wait(1)
-        currentTargetIndex = 1
-        lastTeleportTime = 0
-        startTeleportLoop()
-    end
-end)
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local ProximityPromptService = game:GetService("ProximityPromptService")
-
-local player = Players.LocalPlayer
-local character = player.Character or player.CharacterAdded:Wait()
-local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
-
-player.CharacterAdded:Connect(function(char)
-    character = char
-    humanoidRootPart = char:WaitForChild("HumanoidRootPart")
-end)
-
-local teleportActive = false
-
-local Toggle = Tab:Toggle({
-    Title = "Auto Teleport Brainrots",
-    Desc = "Teleport all brainrot ",
-    Icon = "bird",
-    Type = "Checkbox",
-    Value = false,
-    Callback = function(state)
-        teleportActive = state
-        print("Auto Teleport: " .. tostring(state))
-    end
-})
-
-local RESET_POSITION = Vector3.new(31, 3, -140)
-
-local function getModels()
-    local folder = workspace:FindFirstChild("Brainrots")
-    if not folder then return {} end
-    local models = {}
-    for _, obj in ipairs(folder:GetChildren()) do
-        if obj:IsA("Model") or obj:IsA("BasePart") then
-            table.insert(models, obj)
-        end
-    end
-    return models
-end
-
-local function getTeleportPosition(model)
-    if model:IsA("Model") then
-        if model.PrimaryPart then
-            return model.PrimaryPart.Position + Vector3.new(0, 3, 0)
-        end
-        for _, part in ipairs(model:GetDescendants()) do
-            if part:IsA("BasePart") then
-                return part.Position + Vector3.new(0, 3, 0)
-            end
-        end
-    elseif model:IsA("BasePart") then
-        return model.Position + Vector3.new(0, 3, 0)
-    end
-    return nil
-end
-
-local function teleportTo(position)
-    if not humanoidRootPart then return end
-    pcall(function()
-        humanoidRootPart.CFrame = CFrame.new(position)
-    end)
-end
-
-local function autoClickNearbyPrompts()
-    if not humanoidRootPart then return end
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        if obj:IsA("ProximityPrompt") then
-            local part = obj.Parent
-            if part and part:IsA("BasePart") then
-                local dist = (humanoidRootPart.Position - part.Position).Magnitude
-                if dist <= (obj.MaxActivationDistance or 10) then
-                    pcall(function() fireproximityprompt(obj) end)
-                    pcall(function() ProximityPromptService:PromptTriggered(obj, player) end)
-                end
-            end
-        end
-    end
-end
-
-local teleportThread = nil
-
-local function startTeleportLoop()
-    teleportThread = task.spawn(function()
-        while teleportActive do
-            local models = getModels()
-            if #models == 0 then
-                task.wait(2)
-            else
-                for _, model in ipairs(models) do
-                    if not teleportActive then break end
-
-                    local pos = getTeleportPosition(model)
-                    if pos then
-                        teleportTo(pos)
-                        task.wait(0.3)
-                        autoClickNearbyPrompts()
-                        task.wait(2)
-
-                        if not teleportActive then break end
-
-                        teleportTo(RESET_POSITION)
-                        task.wait(0.3)
-                        autoClickNearbyPrompts()
-                        task.wait(1)
-                    end
-                end
-            end
-        end
-        print("Auto Teleport stopped.")
-    end)
-end
-
-local previousState = false
-RunService.Heartbeat:Connect(function()
-    if teleportActive and not previousState then
-        previousState = true
-        startTeleportLoop()
-    elseif not teleportActive and previousState then
-        previousState = false
-        if teleportThread then
-            task.cancel(teleportThread)
-            teleportThread = nil
-        end
-    end
-end)
-
-RunService.Heartbeat:Connect(function()
-    if teleportActive then
-        autoClickNearbyPrompts()
-    end
-end)
-
 local Button = Tab:Button({
     Title = "Instant Proximity Prompt",
     Desc = "idk",
@@ -517,14 +153,97 @@ local Button = Tab:Button({
         -- ...
         
 local ProximityPromptService = game:GetService("ProximityPromptService")
+
 local instantInteractEnabled = true
 
+
+
 ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt, player)
+
     if instantInteractEnabled then
+
         fireproximityprompt(prompt)
+
     end
+
 end)
         
+    end
+})
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local rootPart = character:WaitForChild("HumanoidRootPart")
+
+local collectZone = workspace:WaitForChild("CollectZone")
+
+-- Pastikan anchored
+collectZone.Anchored = true
+for _, v in pairs(collectZone:GetDescendants()) do
+    if v:IsA("BasePart") then
+        v.Anchored = true
+    end
+end
+
+local originalCFrame = collectZone.CFrame
+
+local toggleActive = false
+local loopConnection = nil
+local phase = "behind"
+local lastPhaseTime = tick()
+
+local function startLoop()
+    if loopConnection then loopConnection:Disconnect() end
+    phase = "behind"
+    lastPhaseTime = tick()
+
+    loopConnection = RunService.Heartbeat:Connect(function()
+        if not toggleActive then return end
+
+        local hrpCFrame = rootPart.CFrame
+        local now = tick()
+
+        if phase == "behind" then
+            collectZone.CFrame = hrpCFrame * CFrame.new(0, 0, 20)
+            if now - lastPhaseTime >= 1 then
+                phase = "front"
+                lastPhaseTime = now
+            end
+
+        elseif phase == "front" then
+            collectZone.CFrame = hrpCFrame * CFrame.new(0, 0, -4)
+            if now - lastPhaseTime >= 1 then
+                phase = "behind"
+                lastPhaseTime = now
+            end
+        end
+    end)
+end
+
+local function stopLoop()
+    if loopConnection then
+        loopConnection:Disconnect()
+        loopConnection = nil
+    end
+    collectZone.CFrame = originalCFrame
+end
+
+Toggle = Tab:Toggle({
+    Title = "auto collect",
+    Desc = "auto collect brainrot",
+    Icon = "bird",
+    Type = "Checkbox",
+    Value = false,
+    Callback = function(state)
+        toggleActive = state
+        if state then
+            startLoop()
+        else
+            stopLoop()
+        end
     end
 })
 
@@ -532,115 +251,6 @@ local Tab = Window:Tab({
     Title = "Farm",
     Icon = "mouse-pointer-2", -- optional
     Locked = false,
-})
-
-local Players = game:GetService("Players")
-local LP = Players.LocalPlayer
-
-local Enabled = false
-local SelectedRoute = "Route 1"
-local JumpPowerValue = 30
-
-local Routes = {
-    ["Route 1"] = {
-        -- STEP 1
-        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
-        -- STEP 2
-        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
-    },
-
-    ["Route 2"] = {
-        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
-        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
-    },
-
-    ["Route 3"] = {
-        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
-        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
-    },
-
-    ["Route 4"] = {
-        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
-        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
-    },
-
-    ["Route 5"] = {
-        {tp = Vector3.new(-93, 3, -183), walk = Vector3.new(-94, 4, -234)},
-        {tp = Vector3.new(-68, 4, -193), walk = Vector3.new(-68, 4, -236)}
-    }
-}
-
-local function getChar()
-    local char = LP.Character or LP.CharacterAdded:Wait()
-    local hum = char:WaitForChild("Humanoid")
-    local hrp = char:WaitForChild("HumanoidRootPart")
-    return char, hum, hrp
-end
-
-local function noclip(state)
-    local char = LP.Character
-    if not char then return end
-
-    for _,v in pairs(char:GetDescendants()) do
-        if v:IsA("BasePart") then
-            v.CanCollide = not state
-        end
-    end
-end
-
-task.spawn(function()
-    while true do
-        task.wait(0.2)
-
-        if Enabled then
-            local route = Routes[SelectedRoute]
-            if route then
-                for _,step in ipairs(route) do
-                    if not Enabled then break end
-
-                    local char, hum, hrp = getChar()
-
-                    hrp.CFrame = CFrame.new(step.tp)
-
-                    hum.UseJumpPower = true
-                    hum.JumpPower = JumpPowerValue
-                    hum:ChangeState(Enum.HumanoidStateType.Jumping)
-
-                    noclip(true)
-
-                    task.wait(0.5)
-
-                    hum:MoveTo(step.walk)
-                    hum.MoveToFinished:Wait()
-
-                    task.wait(0.5)
-                end
-            end
-        end
-    end
-end)
-
-Tab:Dropdown({
-    Title = "Select Double Route",
-    Desc = "select",
-    Values = {"Route 1","Route 2","Route 3","Route 4","Route 5"},
-    Value = "Route 1",
-    Callback = function(option)
-        SelectedRoute = option
-    end
-})
-
-Tab:Toggle({
-    Title = "Enable Double Route",
-    Desc = "yeah",
-    Icon = "map",
-    Value = false,
-    Callback = function(state)
-        Enabled = state
-        if not state then
-            noclip(false)
-        end
-    end
 })
 
 local Players = game:GetService("Players")
@@ -657,7 +267,7 @@ local originalPositions = {}
 local isMovingUp = false
 local lastMoveTime = 0
 
--- Function untuk mendapatkan semua parts dari CollectButtons (Main + SecondFloor)
+-- Function untuk mendapatkan semua parts dari CollectButtons (Main + SecondFloor + ThirdFloor)
 local function getCollectButtonParts(plotName)
     local plotPath = Workspace.Plots:FindFirstChild(plotName)
     if not plotPath then
@@ -691,6 +301,22 @@ local function getCollectButtonParts(plotName)
                 end
             end
             print("Found " .. secondFloorCount .. " parts in " .. plotName .. "/SecondFloor/CollectButtons")
+        end
+    end
+    
+    -- Ambil dari ThirdFloor/CollectButtons
+    local thirdFloor = plotPath:FindFirstChild("ThirdFloor")
+    if thirdFloor then
+        local thirdFloorCollect = thirdFloor:FindFirstChild("CollectButtons")
+        if thirdFloorCollect then
+            local thirdFloorCount = 0
+            for _, child in pairs(thirdFloorCollect:GetChildren()) do
+                if child:IsA("BasePart") then
+                    table.insert(parts, child)
+                    thirdFloorCount = thirdFloorCount + 1
+                end
+            end
+            print("Found " .. thirdFloorCount .. " parts in " .. plotName .. "/ThirdFloor/CollectButtons")
         end
     end
     
@@ -833,7 +459,7 @@ local Dropdown = Tab:Dropdown({
 -- Toggle untuk activate/deactivate
 local Toggle = Tab:Toggle({
     Title = "Auto Collect Parts",
-    Desc = "Teleport Collect Buttons to your position",
+    Desc = "get more money",
     Icon = "box",
     Type = "Checkbox",
     Value = false,
@@ -1069,6 +695,20 @@ local Button = Tab:Button({
     end
 })
 
+local Button = Tab:Button({
+    Title = "teleport divine",
+    Desc = "teleport place",
+    Locked = false,
+    Callback = function()
+        -- ...
+        
+        local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+
+character:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(36, 981, 451)
+        
+    end
+})
 
 local Button = Tab:Button({
     Title = "teleport Celestian",
@@ -1242,7 +882,7 @@ local function teleportAbovePlayer(targetPlayer)
     -- Teleport di atas kepala
     myHRP.CFrame = targetHRP.CFrame + Vector3.new(0, 6, 0)
 
-    task.wait(2)
+    task.wait(1)
 
     if not isActive then return end
 
@@ -1268,7 +908,7 @@ local function startTeleportLoop()
                     if not isActive then break end
                     if player ~= lp then
                         teleportAbovePlayer(player)
-                        task.wait(2)
+                        task.wait(1)
                     end
                 end
             else
@@ -1276,7 +916,7 @@ local function startTeleportLoop()
                 if targetPlayer and targetPlayer ~= lp then
                     teleportAbovePlayer(targetPlayer)
                 end
-                task.wait(2)
+                task.wait(1)
             end
         end
     end)
@@ -1407,6 +1047,21 @@ local Tab = Window:Tab({
     Title = "Event",
     Icon = "bird", -- optional
     Locked = false,
+})
+
+local Button = Tab:Button({
+    Title = "teleport machine",
+    Desc = "teleport place",
+    Locked = false,
+    Callback = function()
+        -- ...
+        
+        local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+
+character:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(33, 518, 352)
+        
+    end
 })
 
 local Section = Tab:Section({ 
